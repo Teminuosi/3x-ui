@@ -44,6 +44,7 @@ const AttachClientsModal = lazy(() => import('./AttachClientsModal'));
 const DetachClientsModal = lazy(() => import('./DetachClientsModal'));
 const AddClientsToGroupModal = lazy(() => import('./AddClientsToGroupModal'));
 const RelayWizardModal = lazy(() => import('./RelayWizardModal'));
+const BatchSocksRelayModal = lazy(() => import('./BatchSocksRelayModal'));
 
 type RowAction =
   | 'edit'
@@ -123,6 +124,7 @@ export default function InboundsPage() {
   const [formMode, setFormMode] = useState<'add' | 'edit'>('add');
   const [formDbInbound, setFormDbInbound] = useState<DBInbound | null>(null);
   const [relayOpen, setRelayOpen] = useState(false);
+  const [batchRelayOpen, setBatchRelayOpen] = useState(false);
 
   const [infoOpen, setInfoOpen] = useState(false);
   const [infoDbInbound, setInfoDbInbound] = useState<DBInbound | null>(null);
@@ -344,6 +346,10 @@ export default function InboundsPage() {
 
   const onRelay = useCallback(() => {
     setRelayOpen(true);
+  }, []);
+
+  const onBatchRelay = useCallback(() => {
+    setBatchRelayOpen(true);
   }, []);
 
   const openEdit = useCallback((dbInbound: DBInbound) => {
@@ -650,6 +656,7 @@ export default function InboundsPage() {
                       hasActiveNode={showNodeInfo}
                       onAddInbound={onAddInbound}
                       onRelay={onRelay}
+                      onBatchRelay={onBatchRelay}
                       onBulkDelete={confirmBulkDelete}
                       onGeneralAction={onGeneralAction}
                       onRowAction={({ key, dbInbound }) => onRowAction({ key, dbInbound: dbInbound as unknown as DBInbound })}
@@ -677,6 +684,14 @@ export default function InboundsPage() {
             open={relayOpen}
             onClose={() => setRelayOpen(false)}
             onCreated={refresh}
+          />
+        </LazyMount>
+        <LazyMount when={batchRelayOpen}>
+          <BatchSocksRelayModal
+            open={batchRelayOpen}
+            onClose={() => setBatchRelayOpen(false)}
+            onCreated={refresh}
+            usedPorts={(dbInbounds || []).map((ib) => Number(ib.port)).filter((n) => Number.isInteger(n) && n > 0)}
           />
         </LazyMount>
         <LazyMount when={infoOpen}>

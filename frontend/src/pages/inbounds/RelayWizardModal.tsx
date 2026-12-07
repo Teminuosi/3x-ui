@@ -122,12 +122,12 @@ export default function RelayWizardModal({ open, onClose, onCreated }: RelayWiza
   // host:port[:user:pass] or user:pass@host:port endpoint into the separate
   // fields. A plain hostname just sets the address. Recognized creds also
   // fill user/pass (for SOCKS/HTTP landings).
-  const onLandingAddressChange = (value: string) => {
+  // Split only on blur (and again in buildLanding), never per keystroke:
+  // splitting while typing turned "127.0.0.1:10808" into address
+  // "127.0.0.10808" + port 1 as soon as "127.0.0.1:1" was typed.
+  const splitLandingAddress = (value: string) => {
     const parsed = parseLandingEndpoint(value);
-    if (!parsed) {
-      setAddress(value);
-      return;
-    }
+    if (!parsed) return;
     setAddress(parsed.address);
     if (parsed.port) setLandingPort(parsed.port);
     if (parsed.user !== undefined) setUser(parsed.user);
@@ -144,15 +144,18 @@ export default function RelayWizardModal({ open, onClose, onCreated }: RelayWiza
       return { outbound: ob };
     }
     if (!address.trim()) return { error: t('pages.inbounds.relay.needAddress', { defaultValue: '请填写落地地址' }) };
+    // The address box may still hold an unsplit "host:port[:user:pass]" (e.g.
+    // pasted and then "create" clicked straight away) — split it here too.
+    const ep = parseLandingEndpoint(address);
     const input: LandingManualInput = {
       protocol: landingProtocol,
-      address: address.trim(),
-      port: landingPort,
+      address: (ep?.address ?? address).trim(),
+      port: ep?.port ?? landingPort,
       id: uuid,
       password,
       method: ssMethod,
-      user,
-      pass,
+      user: ep?.user ?? user,
+      pass: ep?.pass ?? pass,
     };
     return { outbound: landingOutboundFromManual(input, tag) };
   }
@@ -369,7 +372,8 @@ export default function RelayWizardModal({ open, onClose, onCreated }: RelayWiza
               >
                 <Input
                   value={address}
-                  onChange={(e) => onLandingAddressChange(e.target.value)}
+                  onChange={(e) => setAddress(e.target.value)}
+                  onBlur={(e) => splitLandingAddress(e.target.value)}
                   placeholder="1.2.3.4  或  1.2.3.4:1080:user:pass"
                 />
               </Form.Item>

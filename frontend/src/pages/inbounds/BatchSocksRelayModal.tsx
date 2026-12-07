@@ -186,7 +186,26 @@ export default function BatchSocksRelayModal({ open, onClose, onCreated, usedPor
         return;
       }
 
-      // 4) Rules are in place — switch the entries on.
+      // 4) Saving the template does NOT reload Xray, while enabling an inbound
+      //    hot-adds it to the running Xray at once. So restart first (the
+      //    entries are still disabled, not in the running config), and only
+      //    when the running Xray carries the new rules switch them on.
+      const rs = await HttpUtil.post('/panel/api/server/restartXrayService', undefined, { silent: true });
+      if (!rs?.success) {
+        const left = await removeCreated();
+        setResult({
+          created: 0,
+          failures,
+          fatal:
+            t('pages.inbounds.batchRelay.restartFailed', {
+              defaultValue: '重启 Xray 失败，新路由没生效，刚建的入站已删掉：{reason}',
+              reason: rs?.msg || '',
+            }) + leftoverNote(left),
+        });
+        return;
+      }
+
+      // 5) Running Xray has the rules — switch the entries on.
       let enabled = 0;
       for (const m of made) {
         const en = await HttpUtil.post(`/panel/api/inbounds/setEnable/${m.id}`, { enable: true }, {
@@ -203,14 +222,7 @@ export default function BatchSocksRelayModal({ open, onClose, onCreated, usedPor
           });
         }
       }
-      const rs = await HttpUtil.post('/panel/api/server/restartXrayService', undefined, { silent: true });
-      setResult({
-        created: enabled,
-        failures,
-        warn: rs?.success
-          ? undefined
-          : t('pages.inbounds.batchRelay.restartFailed', { defaultValue: '重启 Xray 失败，新中转要等 Xray 重启后才生效：{reason}', reason: rs?.msg || '' }),
-      });
+      setResult({ created: enabled, failures });
     } catch (e) {
       // Unexpected error: whatever was created is still disabled; clean up.
       const left = await removeCreated().catch(() => made.map((m) => m.id));

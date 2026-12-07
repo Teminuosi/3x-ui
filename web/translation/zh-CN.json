@@ -485,7 +485,7 @@
         "leftover": "；另有 {count} 个停用状态的入站没删掉（ID：{ids}），它们是停用的不会出网，可以在列表里手动删。",
         "readCfgFailedLater": "重新读取 Xray 配置失败",
         "enableFailed": "已建好但没能启用，请在列表里手动打开（路由已配好）",
-        "restartFailed": "重启 Xray 失败，新中转要等 Xray 重启后才生效：{reason}",
+        "restartFailed": "重启 Xray 失败，新路由没生效，刚建的入站已删掉：{reason}",
         "unexpected": "出错中止，刚建的入站已删掉：{reason}"
       },
       "deleteOrphanCheckbox": "同时删除将不再属于任何入站的 {count} 个客户端",

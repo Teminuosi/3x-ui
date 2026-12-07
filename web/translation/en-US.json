@@ -512,7 +512,7 @@
         "leftover": " {count} disabled inbound(s) could not be removed (ID: {ids}); they are disabled and carry no traffic — delete them from the list.",
         "readCfgFailedLater": "Failed to re-read the Xray config",
         "enableFailed": "Created but could not be enabled — turn it on in the list (routing is in place)",
-        "restartFailed": "Restarting Xray failed; new relays take effect after Xray restarts: {reason}",
+        "restartFailed": "Restarting Xray failed, so the new routing is not live; the new inbounds were removed: {reason}",
         "unexpected": "Aborted on an error; the new inbounds were removed: {reason}"
       },
       "deleteOrphanCheckbox": "Also delete {count} client(s) that would no longer belong to any inbound",

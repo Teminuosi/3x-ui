@@ -39,7 +39,7 @@ export default function BatchSocksRelayModal({ open, onClose, onCreated, usedPor
   const [startPort, setStartPort] = useState<number>(() => RandomUtil.randomInteger(20000, 40000));
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
-  const [result, setResult] = useState<{ created: number; failures: Failure[]; fatal?: string; warn?: string } | null>(null);
+  const [result, setResult] = useState<{ created: number; failures: Failure[]; fatal?: string } | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -339,7 +339,6 @@ export default function BatchSocksRelayModal({ open, onClose, onCreated, usedPor
                 }
               />
             )}
-            {result.warn && <Alert type="warning" showIcon style={{ marginBottom: 12 }} message={result.warn} />}
             {result.failures.length > 0 && (
               <div style={{ maxHeight: 200, overflow: 'auto', fontSize: 12 }}>
                 {result.failures.map((f) => (

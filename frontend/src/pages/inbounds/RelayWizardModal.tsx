@@ -210,7 +210,10 @@ export default function RelayWizardModal({ open, onClose, onCreated }: RelayWiza
         realityPrivateKey: priv,
         realityPublicKey: pub,
       });
-      const addMsg = await HttpUtil.post('/panel/api/inbounds/add', payload);
+      // Created DISABLED: an enabled inbound is hot-added to the running Xray
+      // at once, before its routing rule exists, and would exit from this
+      // server's own IP until the restart below. Enabled after the restart.
+      const addMsg = await HttpUtil.post('/panel/api/inbounds/add', { ...payload, enable: false });
       if (!addMsg?.success) {
         messageApi.error(addMsg?.msg || t('pages.inbounds.relay.entryFailed', { defaultValue: '创建中转入站失败' }));
         return;
@@ -254,7 +257,24 @@ export default function RelayWizardModal({ open, onClose, onCreated }: RelayWiza
         messageApi.error(saveMsg?.msg || t('pages.inbounds.relay.saveFailed', { defaultValue: '保存路由失败' }));
         return;
       }
-      await HttpUtil.post('/panel/api/server/restartXrayService');
+      const rsMsg = await HttpUtil.post('/panel/api/server/restartXrayService');
+      if (!rsMsg?.success) {
+        messageApi.error(t('pages.inbounds.relay.restartFailedDisabled', { defaultValue: '重启 Xray 失败，中转入站已建但保持停用，Xray 正常后到列表里手动打开' }));
+        onCreated();
+        return;
+      }
+      const relayId = (addMsg.obj as { id?: number } | null)?.id;
+      if (typeof relayId === 'number') {
+        const enMsg = await HttpUtil.post(`/panel/api/inbounds/setEnable/${relayId}`, { enable: true }, {
+          headers: { 'Content-Type': 'application/json' },
+        });
+        if (!enMsg?.success) {
+          messageApi.warning(t('pages.inbounds.relay.enableFailed', { defaultValue: '中转已配好，但入站没能自动启用，请到列表里手动打开' }));
+          onCreated();
+          onClose();
+          return;
+        }
+      }
 
       messageApi.success(t('pages.inbounds.relay.created', { defaultValue: '中转已创建' }));
       onCreated();

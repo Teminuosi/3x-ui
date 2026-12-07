@@ -488,7 +488,9 @@
         "created": "Relay created",
         "fragileLandingHint": "If this landing runs xray/v2ray, some connections may be unstable; VLESS / Trojan / SS-2022 / Hy2 / SOCKS5 are recommended. Sniffing is on for the entry, so it works in most cases.",
         "testLanding": "Reachability",
-        "testLandingBtn": "Test landing"
+        "testLandingBtn": "Test landing",
+        "restartFailedDisabled": "Restarting Xray failed; the relay inbound was created but left disabled — enable it in the list once Xray is healthy",
+        "enableFailed": "Relay is configured, but the inbound could not be enabled automatically — enable it in the list"
       },
       "batchRelay": {
         "title": "Batch SOCKS5 relay",

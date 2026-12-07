@@ -461,7 +461,9 @@
         "created": "中转已创建",
         "fragileLandingHint": "这类落地如果是 xray/v2ray 实现，个别连接可能不稳；推荐用 VLESS / Trojan / SS-2022 / Hy2 / SOCKS5；入口已开嗅探，大多数情况能用。",
         "testLanding": "连通测试",
-        "testLandingBtn": "测试落地连通"
+        "testLandingBtn": "测试落地连通",
+        "restartFailedDisabled": "重启 Xray 失败，中转入站已建但保持停用，Xray 正常后到列表里手动打开",
+        "enableFailed": "中转已配好，但入站没能自动启用，请到列表里手动打开"
       },
       "batchRelay": {
         "title": "批量中转 SOCKS5",

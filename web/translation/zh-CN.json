@@ -463,7 +463,11 @@
         "testLanding": "连通测试",
         "testLandingBtn": "测试落地连通",
         "restartFailedDisabled": "重启 Xray 失败，中转入站已建但保持停用，Xray 正常后到列表里手动打开",
-        "enableFailed": "中转已配好，但入站没能自动启用，请到列表里手动打开"
+        "enableFailed": "中转已配好，但入站没能自动启用，请到列表里手动打开",
+        "rolledBack": "，刚建的中转入站已删掉",
+        "rollbackFailed": "，刚建的中转入站没删掉（停用状态），请在列表里删掉它，别直接打开",
+        "loadCfgFailedShort": "读取 Xray 配置失败",
+        "restartFailedShort": "重启 Xray 失败，新路由没生效"
       },
       "batchRelay": {
         "title": "批量中转 SOCKS5",

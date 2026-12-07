@@ -490,7 +490,11 @@
         "testLanding": "Reachability",
         "testLandingBtn": "Test landing",
         "restartFailedDisabled": "Restarting Xray failed; the relay inbound was created but left disabled — enable it in the list once Xray is healthy",
-        "enableFailed": "Relay is configured, but the inbound could not be enabled automatically — enable it in the list"
+        "enableFailed": "Relay is configured, but the inbound could not be enabled automatically — enable it in the list",
+        "rolledBack": "; the new relay inbound was removed",
+        "rollbackFailed": "; the new relay inbound could not be removed (it is disabled) — delete it from the list, do not enable it",
+        "loadCfgFailedShort": "Failed to read the Xray config",
+        "restartFailedShort": "Restarting Xray failed, the new routing is not live"
       },
       "batchRelay": {
         "title": "Batch SOCKS5 relay",

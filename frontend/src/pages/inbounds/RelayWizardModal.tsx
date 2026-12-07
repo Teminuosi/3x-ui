@@ -193,6 +193,13 @@ export default function RelayWizardModal({ open, onClose, onCreated }: RelayWiza
     if (!entryPreset) return;
     setBusy(true);
     try {
+      // 0) Validate the landing inputs BEFORE creating anything.
+      const pre = buildLanding([]);
+      if ('error' in pre) {
+        messageApi.error(pre.error);
+        return;
+      }
+
       // 1) Reality keys for the entry inbound.
       let priv = '';
       let pub = '';
@@ -221,21 +228,38 @@ export default function RelayWizardModal({ open, onClose, onCreated }: RelayWiza
         messageApi.error(addMsg?.msg || t('pages.inbounds.relay.entryFailed', { defaultValue: '创建中转入站失败' }));
         return;
       }
+      const relayId = (addMsg.obj as { id?: number } | null)?.id;
+      // Any failure from here on: remove the (still disabled) entry so it
+      // neither holds the port nor can be switched on later without a rule.
+      const discard = async (msg: string) => {
+        let gone = typeof relayId !== 'number';
+        if (typeof relayId === 'number') {
+          const del = await HttpUtil.post(`/panel/api/inbounds/del/${relayId}`, undefined, { silent: true });
+          gone = !!del?.success;
+        }
+        messageApi.error(
+          msg +
+            (gone
+              ? t('pages.inbounds.relay.rolledBack', { defaultValue: '，刚建的中转入站已删掉' })
+              : t('pages.inbounds.relay.rollbackFailed', { defaultValue: '，刚建的中转入站没删掉（停用状态），请在列表里删掉它，别直接打开' })),
+        );
+        onCreated();
+      };
       const relayTag = (addMsg.obj as { tag?: string } | null)?.tag;
       if (!relayTag) {
-        messageApi.error(t('pages.inbounds.relay.noTag', { defaultValue: '未能获取中转入站标签' }));
+        await discard(t('pages.inbounds.relay.noTag', { defaultValue: '未能获取中转入站标签' }));
         return;
       }
 
       // 3) Load the xray template, splice in the landing outbound + routing rule.
       const cfgMsg = await HttpUtil.post('/panel/xray/', undefined, { silent: true });
       if (!cfgMsg?.success || typeof cfgMsg.obj !== 'string') {
-        messageApi.error(t('pages.inbounds.relay.loadCfgFailed', { defaultValue: '读取 Xray 配置失败（中转入站已建，请到 Xray 设置手动加路由）' }));
+        await discard(t('pages.inbounds.relay.loadCfgFailedShort', { defaultValue: '读取 Xray 配置失败' }));
         return;
       }
       const parsedCfg = XrayConfigPayloadSchema.safeParse(JSON.parse(cfgMsg.obj));
       if (!parsedCfg.success) {
-        messageApi.error(t('pages.inbounds.relay.loadCfgFailed', { defaultValue: '读取 Xray 配置失败（中转入站已建，请到 Xray 设置手动加路由）' }));
+        await discard(t('pages.inbounds.relay.loadCfgFailedShort', { defaultValue: '读取 Xray 配置失败' }));
         return;
       }
       const cfg = parsedCfg.data;
@@ -245,7 +269,7 @@ export default function RelayWizardModal({ open, onClose, onCreated }: RelayWiza
 
       const built = buildLanding(existingTags);
       if ('error' in built) {
-        messageApi.error(built.error);
+        await discard(built.error);
         return;
       }
       const rule = buildRelayRule(relayTag, built.outbound.tag);
@@ -257,16 +281,14 @@ export default function RelayWizardModal({ open, onClose, onCreated }: RelayWiza
         outboundTestUrl: cfg.outboundTestUrl || 'https://www.google.com/generate_204',
       });
       if (!saveMsg?.success) {
-        messageApi.error(saveMsg?.msg || t('pages.inbounds.relay.saveFailed', { defaultValue: '保存路由失败' }));
+        await discard(saveMsg?.msg || t('pages.inbounds.relay.saveFailed', { defaultValue: '保存路由失败' }));
         return;
       }
       const rsMsg = await HttpUtil.post('/panel/api/server/restartXrayService');
       if (!rsMsg?.success) {
-        messageApi.error(t('pages.inbounds.relay.restartFailedDisabled', { defaultValue: '重启 Xray 失败，中转入站已建但保持停用，Xray 正常后到列表里手动打开' }));
-        onCreated();
+        await discard(t('pages.inbounds.relay.restartFailedShort', { defaultValue: '重启 Xray 失败，新路由没生效' }));
         return;
       }
-      const relayId = (addMsg.obj as { id?: number } | null)?.id;
       if (typeof relayId === 'number') {
         const enMsg = await HttpUtil.post(`/panel/api/inbounds/setEnable/${relayId}`, { enable: true }, {
           headers: { 'Content-Type': 'application/json' },

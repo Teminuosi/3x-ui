@@ -41,11 +41,15 @@ export function parseSocksLines(text: string): SocksParseResult {
     if (raw === '' || raw.startsWith('#')) return;
     const isUrl = /^socks(5h?)?:\/\//i.test(raw);
     let s = raw.replace(/^socks(5h?)?:\/\//i, '');
-    // URL-style only: drop a trailing slash / #remark. Plain lines keep '/' and
-    // '#' since they can be part of a password.
-    if (isUrl) s = s.replace(/[/#?].*$/, '');
+    // URL-style only: drop a trailing /path, ?query or #remark — from the host
+    // part (after the last @) only, so userinfo is never cut. Plain lines keep
+    // '/', '#', '%' as-is since they can be part of a password.
+    if (isUrl) {
+      const at = s.lastIndexOf('@');
+      s = s.slice(0, at + 1) + s.slice(at + 1).replace(/[/#?].*$/, '');
+    }
     let parsed = parseLandingEndpoint(s);
-    if (parsed && parsed.user !== undefined) {
+    if (isUrl && parsed && parsed.user !== undefined) {
       parsed = { ...parsed, user: safeDecode(parsed.user), pass: parsed.pass === undefined ? undefined : safeDecode(parsed.pass) };
     }
     if (!parsed || !parsed.port || !parsed.address) {

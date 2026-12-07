@@ -41,6 +41,20 @@ describe('parseSocksLines', () => {
     expect(r.ok[0].pass).toBe('a/b#c');
   });
 
+  it('does not percent-decode plain-format passwords', () => {
+    expect(parseSocksLines('1.2.3.4:1080:u:ab%20c').ok[0].pass).toBe('ab%20c');
+    expect(parseSocksLines('u:ab%20c@1.2.3.4:1080').ok[0].pass).toBe('ab%20c');
+  });
+
+  it('URL form: only the host part is trimmed, userinfo kept intact', () => {
+    const r = parseSocksLines('socks5://u:1/x@h.example:1080/\nsocks5://u:p?q@9.9.9.9:1080?x=1#r');
+    expect(r.bad).toEqual([]);
+    expect(r.ok.map((l) => [l.address, l.port, l.user, l.pass])).toEqual([
+      ['h.example', 1080, 'u', '1/x'],
+      ['9.9.9.9', 1080, 'u', 'p?q'],
+    ]);
+  });
+
   it('reports lines without a port or with a broken format, with line numbers', () => {
     const r = parseSocksLines('1.2.3.4\nhello world\n1.2.3.4:99999\n1.2.3.4:1080:u\nvless://x@y:1');
     expect(r.ok).toEqual([]);
